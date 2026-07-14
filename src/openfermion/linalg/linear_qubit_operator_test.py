@@ -12,6 +12,7 @@
 """Tests for linear_qubit_operator.py."""
 
 import unittest
+from unittest import mock
 
 import numpy
 import scipy.sparse.linalg
@@ -269,6 +270,19 @@ class ParallelLinearQubitOperatorTest(unittest.TestCase):
             self.qubit_operator, self.n_qubits, options=options
         )
         self.assertTrue(numpy.allclose(parallel_qubit_op * self.vec, self.expected_matvec))
+
+    def test_matvec_single_process_does_not_reduce_intermediate_arrays(self):
+        """Tests single-process matvec accumulates without reduce."""
+        options = LinearQubitOperatorOptions(processes=1)
+        parallel_qubit_op = ParallelLinearQubitOperator(
+            self.qubit_operator, self.n_qubits, options=options
+        )
+
+        with mock.patch(
+            'openfermion.linalg.linear_qubit_operator.functools.reduce',
+            side_effect=AssertionError('single-process matvec should not use reduce'),
+        ):
+            self.assertTrue(numpy.allclose(parallel_qubit_op * self.vec, self.expected_matvec))
 
 
 class UtilityFunctionTest(unittest.TestCase):

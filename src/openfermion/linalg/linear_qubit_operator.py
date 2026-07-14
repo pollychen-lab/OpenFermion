@@ -187,7 +187,10 @@ class ParallelLinearQubitOperator(scipy.sparse.linalg.LinearOperator):
             return numpy.zeros(x.shape)
 
         if self.options.processes <= 1:
-            return functools.reduce(numpy.add, (operator * x for operator in self.linear_operators))
+            retvec = numpy.zeros(x.shape, dtype=complex)
+            for operator in self.linear_operators:
+                retvec += operator * x
+            return retvec
 
         pool = self.options.get_pool(len(self.linear_operators))
         vecs = pool.imap_unordered(
